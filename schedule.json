@@ -1,0 +1,26 @@
+{
+  "dry_run": true,
+  "schedule_id": "test_schedule_2026_12",
+  "slots": [
+    {
+      "account_name": "My Page",
+      "caption": "",
+      "content_type": "story",
+      "link_url": "https://example.com/morning",
+      "media_asset": null,
+      "page_id": "123456789012345",
+      "scheduled_at": "2026-12-21T09:00:00+05:00",
+      "secret_name": "PAGE_TOKEN_1",
+      "slot_id": "slot_001",
+      "status": "pending",
+      "template_id": "tpl_morning_quote",
+      "variables": {
+        "cta_text": "Learn More",
+        "cta_url": "https://example.com/morning",
+        "headline": "Start Strong Today",
+        "subtext": "Consistency beats intensity."
+      }
+    }
+  ],
+  "timezone": "Asia/Karachi"
+}

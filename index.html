@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facebook Story Automation</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#0b1220;color:#eef2f7}
+.wrap{max-width:640px;margin:auto;padding:16px}h1{font-size:22px}h2{font-size:17px;margin:0 0 10px}
+.card{background:#16213a;border:1px solid #26365c;border-radius:14px;padding:16px;margin:14px 0}
+label{display:block;font-size:13px;color:#aebdd6;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #33497a;background:#0e1830;color:#fff;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#1877f2;color:#fff;font-size:16px;font-weight:600;margin-top:12px}
+button.secondary{background:#26365c}button.danger{background:#7a2432;width:auto;padding:8px 12px;font-size:13px;margin:0}
+.acct{border:1px solid #33497a;border-radius:10px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.note{font-size:13px;color:#aebdd6;line-height:1.55}.badge{color:#7ee2a0;font-weight:700}
+a.login{display:block;text-align:center;background:#1877f2;color:#fff;text-decoration:none;padding:12px;border-radius:10px;font-weight:600;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>Facebook Story Automation</h1>
+<p class="note">Multi-account, broadcast aur schedule — official <b>Login with Facebook</b> se.
+Cookies ya password kabhi na dalen; Page token sirf GitHub Secrets mein khud dalen.</p>
+
+<div class="card"><h2>1. Meta App ID</h2>
+<label>Meta App ID (developers.facebook.com se)</label>
+<input id="appId" inputmode="numeric" placeholder="e.g. 1234567890123456">
+<p class="note">Ek hi App ID sab accounts ke liye use hota hai.</p></div>
+
+<div class="card"><h2>2. Multi-Account Management</h2>
+<label>Account / Page ka naam</label><input id="acctName" placeholder="My Page">
+<label>Facebook Page ID</label><input id="acctPage" inputmode="numeric" placeholder="123456789012345">
+<button onclick="addAccount()">Account Add Karo</button>
+<div id="accounts"></div>
+<p class="note">Har account ka secret naam auto banta hai: PAGE_TOKEN_1, PAGE_TOKEN_2...
+GitHub Secrets mein wahi naam rakhein. List sirf is browser mein save hoti hai — koi token/password save nahi hota.</p></div>
+
+<div class="card"><h2>3. Broadcast — Sab Pages Par Post</h2>
+<label>Kahan post ho?</label>
+<select id="target"><option value="all">Sab added accounts/pages par</option>
+<option value="active">Sirf active account par</option></select>
+<label>Active account</label><select id="active"></select>
+<label>Content Type</label>
+<select id="ctype"><option value="story">Story</option><option value="post">Post</option><option value="reel">Reel / Video</option></select>
+<label>Headline (story)</label><input id="headline" value="Start Strong Today">
+<label>Subtext (story)</label><input id="subtext" value="Consistency beats intensity.">
+<label>Caption (post)</label><textarea id="caption" rows="3"></textarea>
+<label>Link URL</label><input id="link" value="https://example.com/morning">
+<label>Media URL / file naam (optional)</label><input id="media" placeholder="assets/photo.jpg">
+<label>Schedule (Asia/Karachi)</label><input id="when" type="datetime-local">
+<button onclick="exportQueue()">Broadcast Queue JSON Export Karo</button>
+<button class="secondary" onclick="copyQueue()">JSON Copy Karo</button>
+<p class="note">Export hui schedule.json repo mein upload karein. Auto-runner har 15 minute due slots publish karega (dry-run pehle check karein).</p></div>
+</div>
+<script>
+let accounts=JSON.parse(localStorage.getItem('fb_accounts')||'[]');
+let activeId=localStorage.getItem('fb_active')||'';
+const $=id=>document.getElementById(id);
+$('appId').value=localStorage.getItem('fb_app_id')||'';
+$('appId').oninput=e=>{localStorage.setItem('fb_app_id',e.target.value.trim());render();};
+function save(){localStorage.setItem('fb_accounts',JSON.stringify(accounts));localStorage.setItem('fb_active',activeId);}
+function nextSecret(){const used=new Set(accounts.map(a=>a.secret_name));let i=1;while(used.has('PAGE_TOKEN_'+i))i++;return 'PAGE_TOKEN_'+i;}
+function addAccount(){
+  const name=$('acctName').value.trim(),page=$('acctPage').value.trim();
+  if(!name||!page){alert('Naam aur Page ID dono likhein');return;}
+  const a={id:Date.now().toString(),name,page_id:page,secret_name:nextSecret()};
+  accounts.push(a);if(!activeId)activeId=a.id;save();render();
+  $('acctName').value='';$('acctPage').value='';
+}
+function removeAccount(id){accounts=accounts.filter(a=>a.id!==id);if(activeId===id)activeId=accounts[0]?.id||'';save();render();}
+function loginUrl(){
+  const app=$('appId').value.trim();if(!app)return '#';
+  const p=new URLSearchParams({client_id:app,redirect_uri:location.origin+location.pathname,
+    scope:'pages_show_list,pages_manage_posts',response_type:'code'});
+  return 'https://www.facebook.com/dialog/oauth?'+p.toString();
+}
+function render(){
+  $('accounts').innerHTML=accounts.map(a=>`<div class="acct">
+    <div class="row"><b>${a.name}</b>${a.id===activeId?'<span class="badge">✅ Active</span>':''}
+    <button class="danger" onclick="removeAccount('${a.id}')">Remove</button></div>
+    <div class="note">Page ID: ${a.page_id}<br>GitHub Secret naam: <b>${a.secret_name}</b></div>
+    <a class="login" href="${loginUrl()}">Login with Facebook</a></div>`).join('')
+    ||'<p class="note">Abhi koi account add nahi hua.</p>';
+  $('active').innerHTML=accounts.map(a=>`<option value="${a.id}" ${a.id===activeId?'selected':''}>${a.name}</option>`).join('');
+}
+$('active').onchange=e=>{activeId=e.target.value;save();render();};
+function buildQueue(){
+  if(!accounts.length){alert('Pehle account add karein');return null;}
+  const targets=$('target').value==='all'?accounts:accounts.filter(a=>a.id===activeId);
+  if(!targets.length){alert('Active account select karein');return null;}
+  const when=$('when').value?$('when').value+':00+05:00':new Date().toISOString();
+  const base='slot_'+Date.now();
+  return {schedule_id:'schedule_'+Date.now(),timezone:'Asia/Karachi',dry_run:true,
+    slots:targets.map((a,i)=>({slot_id:base+'_'+(i+1),scheduled_at:when,
+      content_type:$('ctype').value,template_id:'tpl_morning_quote',
+      page_id:a.page_id,account_name:a.name,secret_name:a.secret_name,
+      variables:{headline:$('headline').value,subtext:$('subtext').value,
+        cta_text:'Learn More',cta_url:$('link').value},
+      caption:$('caption').value,link_url:$('link').value,
+      media_asset:$('media').value||null,status:'pending'}))};
+}
+function exportQueue(){const q=buildQueue();if(!q)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(q,null,2)],{type:'application/json'}));
+  a.download='schedule.json';a.click();}
+async function copyQueue(){const q=buildQueue();if(!q)return;
+  await navigator.clipboard.writeText(JSON.stringify(q,null,2));alert('JSON copy ho gaya');}
+render();
+</script></body></html>
