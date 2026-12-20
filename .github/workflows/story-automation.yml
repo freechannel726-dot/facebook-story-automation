@@ -1,0 +1,40 @@
+name: Facebook Story Automation
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run (true = kuch publish nahi hoga)"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Publisher chalao
+        env:
+          PAGE_TOKEN_1: ${{ secrets.PAGE_TOKEN_1 }}
+          PAGE_TOKEN_2: ${{ secrets.PAGE_TOKEN_2 }}
+          PAGE_TOKEN_3: ${{ secrets.PAGE_TOKEN_3 }}
+          PAGE_TOKEN_4: ${{ secrets.PAGE_TOKEN_4 }}
+          PAGE_TOKEN_5: ${{ secrets.PAGE_TOKEN_5 }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "$DRY_RUN" = "true" ]; then python publisher.py --dry-run;
+          elif [ "$DRY_RUN" = "false" ]; then DRY_RUN=false python publisher.py --live;
+          else python publisher.py --live; fi
+      - name: State aur logs wapas commit karo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add state.json logs/last_run.json output/ || true
+          git diff --cached --quiet || git commit -m "automation state update"
+          git push || true
