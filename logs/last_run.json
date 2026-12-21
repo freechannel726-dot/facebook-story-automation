@@ -1,0 +1,25 @@
+{
+  "run_id": "20261221T044031Z",
+  "started_at": "2026-12-21T04:40:31.775925+00:00",
+  "timezone": "Asia/Karachi",
+  "dry_run": true,
+  "total_slots": 1,
+  "results": [
+    {
+      "slot_id": "slot_001",
+      "template_id": "tpl_morning_quote",
+      "content_type": "story",
+      "page_id": "123456789012345",
+      "account_name": "My Page",
+      "secret_name": "PAGE_TOKEN_1",
+      "rendered": "output/slot_001_final.jpg",
+      "caption": "Start Strong Today — Consistency beats intensity.",
+      "status": "dry_run_ready",
+      "attempts": 0,
+      "error": null
+    }
+  ],
+  "succeeded": 1,
+  "failed": 0,
+  "skipped": 0
+}
